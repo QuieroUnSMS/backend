@@ -22,10 +22,11 @@
 ## 3. Identity model (guest vs registered)
 
 - **Decision**: Single `identities` row per visitor; `registration_status` enum `guest` |
-  `registered`; optional `email` and `phone_e164` with partial unique indexes (unique when not
-  null); email compared case-insensitively via `LOWER(email)` unique index.
-- **Rationale**: FR-009 upgrade in place without row split; FR-007/FR-008 uniqueness on registered
-  fields; matches spec entity “Identity”.
+  `registered`; optional `email` with a partial unique index (unique when not null); email compared
+  case-insensitively via `LOWER(email)`. No phone column on `identities` (FR-010, amended
+  2026-12-01).
+- **Rationale**: FR-009 upgrade in place without row split; FR-007/FR-008 uniqueness on email;
+  matches spec entity “Identity”. A personal phone is not an account identifier.
 - **Alternatives considered**: Separate `guests` and `users` tables — rejected (merge/link
   complexity per assessment research).
 
@@ -41,11 +42,11 @@
 ## 5. Upgrade and profile mutations
 
 - **Decision**:
-  - `POST /me/registration` body: exactly one of `email` or `phone_e164` for guest→registered.
-  - `PATCH /me/contact` body: add complementary field when `registered` and other field null.
+  - `POST /me/registration` body: required `email` for guest→registered. No phone field.
   - On unique violation → HTTP 409 with stable error code/message (no merge).
 - **Rationale**: FR-005, FR-008, FR-010; Spanish/English messages delegated to API i18n layer later.
 - **Alternatives considered**: Auto sign-in to existing account on collision — rejected by spec.
+  Registering with a phone or adding a complementary phone — rejected by the 2026-12-01 amendment.
 
 ## 6. Suspension
 

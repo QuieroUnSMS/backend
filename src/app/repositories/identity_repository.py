@@ -32,11 +32,6 @@ class SqlAlchemyIdentityRepository:
             select(Identity).where(func.lower(Identity.email) == normalized)
         )
 
-    def get_by_phone(self, phone_e164: str) -> Identity | None:
-        return self._session.scalar(
-            select(Identity).where(Identity.phone_e164 == phone_e164)
-        )
-
     def save(self, identity: Identity) -> Identity:
         identity.updated_at = datetime.now(timezone.utc)
         self._session.add(identity)

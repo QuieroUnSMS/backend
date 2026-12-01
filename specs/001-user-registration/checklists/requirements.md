@@ -32,3 +32,4 @@
 ## Notes
 
 - Validation pass 1 (2026-11-24): All items passed. Cross-device registered return explicitly deferred to assumptions and out-of-scope; no blocking clarifications.
+- Amendment (2026-12-01): Phone removed from the identity. Requirements stay testable; registration is email-only.

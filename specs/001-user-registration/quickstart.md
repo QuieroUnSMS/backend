@@ -48,17 +48,16 @@ Set `TOKEN` from step 1 response `session_token`. Use header: `Authorization: Be
 | 6 | US2 | `POST /me/registration` `{"email":"buyer@example.com"}` | `200`, `registered` |
 | 7 | US2 | `GET /me` | `200`, email set; history unchanged count |
 | 8 | US2 | Second guest + `POST /me/registration` same email | `409`, guest unchanged |
-| 9 | US3 | `PATCH /me/contact` `{"phone_e164":"+525512345678"}` | `200`, both identifiers |
-| 10 | US3 | Suspended identity (test fixture / admin hook): `GET /me` | `403` |
+| 9 | US3 | Suspended identity (test fixture / admin hook): `GET /me` | `403` |
 
 Negative checks:
 
 | Case | Expected |
 |------|----------|
 | `GET /me` without bearer | `401` |
-| Invalid phone on registration | `422` |
+| Invalid email on registration | `422` |
 | Register when already `registered` | `422` |
-| `PATCH /me/contact` duplicate phone | `409` |
+| Identity payload includes `phone_e164` | field absent |
 
 ## Success criteria mapping
 
@@ -67,11 +66,11 @@ Negative checks:
 | SC-001 | Steps 1–5 without email/phone until step 6 optional |
 | SC-002 | Step 7 still lists step 3 history |
 | SC-003 | Step 8 |
-| SC-004 | Step 10 |
+| SC-004 | Step 9 |
 
 ## Compliance checklist (planning)
 
-- Data minimization: identity stores only email, phone, session binding, suspension.
+- Data minimization: identity stores only email, session binding, and suspension. No phone column.
 - No verification at signup (documented product risk).
 - Acceptable use: suspension blocks protected routes (FR-011).
 - Retention: no automated guest purge in v1 (FR-013).

@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Amendment (2026-12-01)**: An identity does not store a phone number. Voluntary registration uses email only. Complementary contact is out of scope.
+
 **Input**: User description: "Assessment handoff from `.specify/assessments/user-registration/decision.md` — guest-first unified identity (phased), optional email/phone registration, no verification at signup." slug=user-registration
 
 ## User Scenarios & Testing *(mandatory)*
@@ -42,53 +44,42 @@ purchase history without ever supplying email or phone.
 
 ### User Story 2 - Upgrade voluntarily to a registered account (Priority: P2)
 
-As a guest who wants continuity or recognition, I want to attach an email **or** phone number to my
-existing guest identity, so that I become a registered account holder without losing what I already
-did as a guest.
+As a guest who wants continuity or recognition, I want to attach an email to my existing guest
+identity, so that I become a registered account holder without losing what I already did as a guest.
 
 **Why this priority**: Optional registration is an MVP goal; upgrade must not fork history or force
 a new anonymous identity.
 
-**Independent Test**: From an active guest session with stored activity, supply one valid identifier
-(email or E.164 phone); the same logical identity becomes registered and all prior guest-owned
-activity remains visible under that identity.
+**Independent Test**: From an active guest session with stored activity, supply a valid email; the
+same logical identity becomes registered and all prior guest-owned activity remains visible under
+that identity.
 
 **Acceptance Scenarios**:
 
 1. **Given** a guest with stored activity, **When** they submit a valid email that is not already
    taken, **Then** the identity becomes registered with that email and retains all prior activity.
-2. **Given** a guest with stored activity, **When** they submit a valid phone number (E.164 with
-   leading `+`) that is not already taken, **Then** the identity becomes registered with that phone
-   and retains all prior activity.
-3. **Given** a guest attempting upgrade, **When** the submitted email or phone already belongs to
-   another account, **Then** the system rejects the upgrade with a clear conflict message, remains a
-   guest, and does not merge or overwrite the other account.
-4. **Given** a guest attempting upgrade, **When** they submit invalid email or phone format,
+2. **Given** a guest attempting upgrade, **When** the submitted email already belongs to another
+   account, **Then** the system rejects the upgrade with a clear conflict message, remains a guest,
+   and does not merge or overwrite the other account.
+3. **Given** a guest attempting upgrade, **When** they submit an invalid email,
    **Then** the system rejects the input without partial registration.
 
 ---
 
-### User Story 3 - Complete profile and enforce acceptable use (Priority: P3)
+### User Story 3 - Enforce acceptable use (Priority: P3)
 
-As a registered user, I want to add the complementary contact method (phone if I registered with
-email, or email if I registered with phone) when I choose, and as the platform I need to suspend
-identities that violate acceptable use.
+As the platform, I need to suspend identities that violate acceptable use so that prohibited
+activity cannot continue under a guest or registered session.
 
-**Why this priority**: Second identifier and enforcement complete the identity lifecycle but depend
-on guest and upgrade flows.
+**Why this priority**: Enforcement completes the identity lifecycle but depends on guest and upgrade
+flows.
 
-**Independent Test**: Add the missing identifier on a registered account; attempt duplicate add;
-suspend an identity and confirm subsequent requests are refused with a clear outcome.
+**Independent Test**: Suspend an identity and confirm subsequent requests are refused with a clear
+outcome and do not return checkout or purchase data.
 
 **Acceptance Scenarios**:
 
-1. **Given** a registered user with only email on file, **When** they add a valid unused phone
-   number, **Then** the account stores both identifiers.
-2. **Given** a registered user with only phone on file, **When** they add a valid unused email,
-   **Then** the account stores both identifiers.
-3. **Given** an identifier already in use elsewhere, **When** a registered user tries to add it,
-   **Then** the system rejects the change and leaves the account unchanged.
-4. **Given** an identity (guest or registered) flagged for prohibited use, **When** they present a
+1. **Given** an identity (guest or registered) flagged for prohibited use, **When** they present a
    session credential, **Then** the system refuses service with a clear suspension outcome and does
    not expose purchase or checkout data.
 
@@ -102,13 +93,11 @@ suspend an identity and confirm subsequent requests are refused with a clear out
   (no cross-client recovery for guests).
 - Registered user on a new browser/device without password or OTP sign-in: no access to prior account
   until a future sign-in feature (out of scope here).
-- Concurrent upgrade attempts from the same guest with two different identifiers: first successful
+- Concurrent upgrade attempts from the same guest with two different emails: first successful
   upgrade wins; later attempts follow registered-user rules.
 - Email case normalization: treat addresses as case-insensitive for uniqueness (industry default).
 - Identity remains guest indefinitely if the user never upgrades; guest records are not deleted by
   routine retention sweeps.
-- International phone numbers must be E.164 with leading `+`; other formats are rejected without
-  auto-normalization.
 
 ## Requirements *(mandatory)*
 
@@ -123,19 +112,19 @@ suspend an identity and confirm subsequent requests are refused with a clear out
   owning checkout and purchase history placeholders).
 - **FR-004**: System MUST persist guest-owned checkout state and purchase history server-side, keyed
   to the guest identity, until upgraded or until product policy changes outside this spec.
-- **FR-005**: System MUST allow a guest to upgrade to a registered account by supplying at least one
-  of: valid email or valid E.164 phone (with leading `+`).
+- **FR-005**: System MUST allow a guest to upgrade to a registered account by supplying a valid
+  email. A phone number is not an identity identifier.
 - **FR-006**: System MUST NOT require identity verification (OTP, magic link, email confirmation) at
   account creation or upgrade in this release.
-- **FR-007**: System MUST enforce global uniqueness of email and phone across registered accounts;
-  upgrade MUST fail if the chosen identifier is already taken.
+- **FR-007**: System MUST enforce global uniqueness of email across registered accounts; upgrade
+  MUST fail if the email is already taken.
 - **FR-008**: System MUST NOT automatically merge a guest’s data into an existing account when
   identifiers collide; the user MUST be prompted to supply a different identifier (reject and
   reprompt).
 - **FR-009**: System MUST preserve all activity associated with a guest identity when that identity
   successfully upgrades to registered status.
-- **FR-010**: System MUST allow a registered user to add the complementary identifier (email or
-  phone) later, subject to the same uniqueness and format validation rules.
+- **FR-010**: System MUST NOT store a phone number on an identity and MUST NOT offer a
+  complementary contact update. The only account identifier is email.
 - **FR-011**: System MUST support marking an identity as suspended for acceptable-use violations and
   MUST deny operational access for suspended identities with a clear, user-safe explanation.
 - **FR-012**: System MUST reject session credentials that are invalid, unknown, or belong to a
@@ -143,14 +132,14 @@ suspend an identity and confirm subsequent requests are refused with a clear out
 - **FR-013**: System MUST NOT delete guest identities or their stored activity as part of standard
   automated retention in this release (per product policy).
 - **FR-014**: System MUST collect and expose only the minimum identity fields needed for this
-  feature: session binding, optional email, optional phone, registration status (guest vs.
-  registered), and suspension status.
+  feature: session binding, optional email, registration status (guest vs. registered), and
+  suspension status.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Identity**: The platform’s representation of a visitor or account holder; holds registration
-  status (guest or registered), optional email, optional phone (E.164 when present), suspension
-  state, and creation/update timestamps. One identity owns all linked activity.
+  status (guest or registered), optional email, suspension state, and creation/update timestamps.
+  One identity owns all linked activity. It does not store a phone number.
 - **Session credential**: An opaque, server-issued token presented by the client on subsequent
   requests; maps to exactly one identity. Must not embed PII.
 - **Owned activity (checkout and purchase history)**: Server-stored records representing in-progress
@@ -166,8 +155,8 @@ suspend an identity and confirm subsequent requests are refused with a clear out
   client.
 - **SC-002**: In acceptance testing, 100% of successful upgrade scenarios retain pre-upgrade
   activity visible on the same identity.
-- **SC-003**: In acceptance testing, 100% of attempts to register with an already-taken email or
-  phone are rejected without creating duplicate accounts or altering the conflicting account.
+- **SC-003**: In acceptance testing, 100% of attempts to register with an already-taken email are
+  rejected without creating duplicate accounts or altering the conflicting account.
 - **SC-004**: In acceptance testing, 100% of suspended identities are blocked from protected
   capabilities with an explanatory outcome.
 - **SC-005**: Qualitative product goal: the default happy path allows a first purchase without
@@ -184,7 +173,8 @@ suspend an identity and confirm subsequent requests are refused with a clear out
 - No verification at signup is an accepted product risk for this release.
 - Guest session credentials are stored by the client (cookies, session storage, or local storage);
   the server is the source of truth for identity and owned activity.
-- Phone numbers on accounts use E.164 with a leading `+`.
+- A visitor’s personal phone number is not an account identifier. Temporary numbers sold for OTP
+  belong to the catalog feature, not to this identity.
 - Acceptable-use suspension rules align with constitution and `docs/welcome.md`; detailed legal copy
   lives in policy documents, not this spec.
 - Indefinite guest retention is intentional; operational and privacy impacts are acknowledged and may
@@ -193,8 +183,9 @@ suspend an identity and confirm subsequent requests are refused with a clear out
 ## Dependencies and Out of Scope
 
 **In scope for this feature**: Guest issuance, session authentication, persistence of identity-linked
-checkout/history placeholders, voluntary upgrade, second-identifier add, uniqueness, suspension.
+checkout/history placeholders, voluntary email upgrade, email uniqueness, suspension.
 
-**Out of scope**: OTP or magic-link verification; passwords and explicit login flows; real SPEI/Stripe;
-merging guest data into an existing account on collision; cross-device guest merge; SMS provider,
-catalog, and live SMS UI; defining full purchase catalog behavior.
+**Out of scope**: Storing a phone number on an identity; complementary contact; OTP or magic-link
+verification; passwords and explicit login flows; real SPEI/Stripe; merging guest data into an
+existing account on collision; cross-device guest merge; SMS provider, catalog, and live SMS UI;
+defining full purchase catalog behavior.

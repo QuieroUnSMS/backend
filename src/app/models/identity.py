@@ -17,12 +17,6 @@ class Identity(Base):
             unique=True,
             postgresql_where=text("email IS NOT NULL"),
         ),
-        Index(
-            "uq_identities_phone_e164",
-            "phone_e164",
-            unique=True,
-            postgresql_where=text("phone_e164 IS NOT NULL"),
-        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -37,7 +31,6 @@ class Identity(Base):
         server_default="guest",
     )
     email: Mapped[str | None] = mapped_column(String(320), nullable=True)
-    phone_e164: Mapped[str | None] = mapped_column(String(16), nullable=True)
     suspended_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,

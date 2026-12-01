@@ -11,15 +11,14 @@ Platform visitor or account holder (spec **Key Entities**).
 | Identifier | `id` | UUID, PK | `gen_random_uuid()` at insert |
 | Registration status | `registration_status` | `VARCHAR` / PG enum | `guest` or `registered`; default `guest` |
 | Email | `email` | `CITEXT` or `VARCHAR(320)` | Nullable; unique when not null; case-insensitive |
-| Phone (E.164) | `phone_e164` | `VARCHAR(16)` | Nullable; unique when not null; pattern `^\+[1-9]\d{1,14}$` |
 | Suspended | `suspended_at` | `TIMESTAMPTZ` | Null = active; non-null = suspended (FR-011) |
 | Created at | `created_at` | `TIMESTAMPTZ`, NOT NULL | Server default `now()` |
 | Updated at | `updated_at` | `TIMESTAMPTZ`, NOT NULL | On mutation |
 
 **Invariants**
 
-- `registered` ⇒ at least one of `email`, `phone_e164` is non-null (FR-005).
-- `guest` ⇒ both may be null (FR-003).
+- `registered` ⇒ `email` is non-null (FR-005). Identity has no phone column (FR-010).
+- `guest` ⇒ `email` may be null (FR-003).
 - No automated purge of guest rows (FR-013).
 
 ## Entity: SessionCredential
@@ -57,8 +56,7 @@ v1: at most one active credential per identity (simplify); rotate on demand in f
 
 ```text
 [none] --POST /session--> [guest, active]
-[guest, active] --POST /me/registration (valid)--> [registered, active]
-[registered, active] --PATCH /me/contact--> [registered, active]  (add 2nd identifier)
+[guest, active] --POST /me/registration (valid email)--> [registered, active]
 [*, active] --suspend--> [*, suspended]
 [suspended] --auth attempt--> denied (403)
 ```
@@ -69,7 +67,6 @@ Upgrade does **not** create a new identity id (FR-009).
 
 - PK on all tables.
 - Unique partial: `LOWER(email)` WHERE email IS NOT NULL.
-- Unique partial: `phone_e164` WHERE phone_e164 IS NOT NULL.
 - Unique on `session_credentials.token_hash`.
 - Index on `session_credentials.identity_id`.
 - Index on `identity_purchase_history_entries.identity_id` for list by owner.

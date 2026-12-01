@@ -6,7 +6,6 @@ from app.models.identity import Identity
 from app.schemas.identity import (
     CheckoutStateRead,
     CheckoutStateWrite,
-    ContactPatchRequest,
     IdentityRead,
     PurchaseHistoryCreate,
     PurchaseHistoryEntry,
@@ -28,25 +27,7 @@ def register(
     identity: Identity = Depends(get_current_identity),
     service: IdentityService = Depends(get_identity_service),
 ) -> IdentityRead:
-    updated = service.register(
-        identity,
-        email=payload.email,
-        phone_e164=payload.phone_e164,
-    )
-    return to_identity_read(updated)
-
-
-@router.patch("/contact", response_model=IdentityRead)
-def add_contact(
-    payload: ContactPatchRequest,
-    identity: Identity = Depends(get_current_identity),
-    service: IdentityService = Depends(get_identity_service),
-) -> IdentityRead:
-    updated = service.add_complementary_contact(
-        identity,
-        email=payload.email,
-        phone_e164=payload.phone_e164,
-    )
+    updated = service.register(identity, email=payload.email)
     return to_identity_read(updated)
 
 

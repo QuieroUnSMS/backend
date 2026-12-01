@@ -7,7 +7,6 @@ from app.core.exceptions import (
     DuplicateIdentifierError,
     IdentitySuspendedError,
     InvalidSessionError,
-    RegistrationRequiredError,
 )
 from app.models import identity as _identity_models  # noqa: F401
 
@@ -42,7 +41,7 @@ async def duplicate_identifier_handler(
 ) -> JSONResponse:
     return JSONResponse(
         status_code=409,
-        content={"detail": "El correo o el teléfono ya pertenece a otra cuenta"},
+        content={"detail": "El correo ya pertenece a otra cuenta"},
     )
 
 
@@ -53,16 +52,6 @@ async def already_registered_handler(
     return JSONResponse(
         status_code=422,
         content={"detail": "La identidad ya está registrada"},
-    )
-
-
-@app.exception_handler(RegistrationRequiredError)
-async def registration_required_handler(
-    _request: Request, _exc: RegistrationRequiredError
-) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={"detail": "La cuenta aún no está registrada"},
     )
 
 

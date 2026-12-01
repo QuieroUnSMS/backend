@@ -14,7 +14,6 @@ def _identity(*, suspended: bool = False) -> Identity:
         id=uuid.uuid4(),
         registration_status="guest",
         email=None,
-        phone_e164=None,
         suspended_at=datetime.now(timezone.utc) if suspended else None,
         created_at=datetime.now(timezone.utc),
         updated_at=datetime.now(timezone.utc),

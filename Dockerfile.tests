@@ -1,0 +1,35 @@
+# Run the project test suite (same flow as .github/workflows/tests.yml).
+#
+# Build:
+#   docker build -f Dockerfile.tests -t quierounsms-tests .
+#
+# Example with the compose Postgres service (from repo root):
+#   docker compose up -d db
+#   docker run --rm --network backend_default \
+#     -e TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/quierounsms_test \
+#     quierounsms-tests
+#
+# Override the database host when Postgres is reachable elsewhere:
+#   docker run --rm -e TEST_DATABASE_URL=... quierounsms-tests
+
+FROM python:3.15.2-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+WORKDIR /app
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    CI=true \
+    PYTHONUNBUFFERED=1
+
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY tests ./tests
+
+RUN uv sync --frozen --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/quierounsms_test
+
+CMD ["sh", "-c", "uv run pytest tests/unit -q && uv run pytest tests/integration -q"]

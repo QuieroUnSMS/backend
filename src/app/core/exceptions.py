@@ -7,12 +7,8 @@ class IdentitySuspendedError(Exception):
 
 
 class DuplicateIdentifierError(Exception):
-    """Raised when email or phone already belongs to another identity."""
+    """Raised when email already belongs to another identity."""
 
 
 class AlreadyRegisteredError(Exception):
     """Raised when registration is attempted on an already registered identity."""
-
-
-class RegistrationRequiredError(Exception):
-    """Raised when a registered account is required for the operation."""

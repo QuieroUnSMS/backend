@@ -18,7 +18,6 @@ def to_identity_read(identity: Identity) -> IdentityRead:
         id=identity.id,
         registration_status=status,  # type: ignore[arg-type]
         email=identity.email,
-        phone_e164=identity.phone_e164,
         is_suspended=identity.suspended_at is not None,
         created_at=identity.created_at,
         updated_at=identity.updated_at,

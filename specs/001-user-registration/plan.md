@@ -7,8 +7,8 @@
 ## Summary
 
 Implement **guest-first identity** for QuieroUnSMS: issue opaque bearer sessions, persist
-checkout/history placeholders server-side, optional upgrade to registered accounts via email or E.164
-phone (no verification), complementary contact add, uniqueness enforcement, and suspension.
+checkout/history placeholders server-side, optional upgrade to registered accounts via email
+(no verification, no phone on the identity), uniqueness enforcement, and suspension.
 Follow **TDD** and **API → service → repository → PostgreSQL** layering; extend root `openapi.yaml`
 with [contracts/openapi.yaml](./contracts/openapi.yaml) at implementation time.
 
@@ -31,7 +31,7 @@ with [contracts/openapi.yaml](./contracts/openapi.yaml) at implementation time.
 
 **Constraints**: Thin routers; hashed tokens only at rest; no JWT PII; sync SQLAlchemy (consistent with 001)
 
-**Scale/Scope**: ~4 tables, 8 HTTP operations, 3 user stories; foundation for purchase/SMS features
+**Scale/Scope**: ~4 tables, 7 HTTP operations, 3 user stories; foundation for purchase/SMS features
 
 ## Constitution Check
 
@@ -42,7 +42,7 @@ with [contracts/openapi.yaml](./contracts/openapi.yaml) at implementation time.
 | I. TDD | Unit + integration tests per story; [quickstart.md](./quickstart.md) |
 | II. Layered service–repository | `IdentityService`, `SessionService`; repositories for each aggregate |
 | III. MVP-first | Phased US1→US3; no OTP/passwords; placeholders for purchase domain |
-| IV. Privacy / minimal PII | Guest default; email/phone only on voluntary registration |
+| IV. Privacy / minimal PII | Guest default; email only on voluntary registration; no phone on the identity |
 | V. Acceptable use | Suspension flag + 403 on protected routes |
 | VI. OpenAPI parity | Feature contract in `contracts/`; merge to root `openapi.yaml` on implement |
 | Technical stack table | Python 3.15.2, FastAPI, Pytest, Pydantic, PostgreSQL 18.7, SQLAlchemy |

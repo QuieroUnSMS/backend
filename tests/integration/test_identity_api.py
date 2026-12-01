@@ -15,6 +15,7 @@ def test_guest_session_checkout_and_history(client) -> None:
     token = body["session_token"]
     assert body["identity"]["registration_status"] == "guest"
     assert body["identity"]["email"] is None
+    assert "phone_e164" not in body["identity"]
 
     saved = client.put(
         "/me/checkout-state",
@@ -85,51 +86,30 @@ def test_register_keeps_history_and_rejects_duplicate(client) -> None:
     invalid = client.post(
         "/me/registration",
         headers=_auth(other),
-        json={"phone_e164": "555"},
+        json={"email": "not-an-email"},
     )
     assert invalid.status_code == 422
 
     again = client.post(
         "/me/registration",
         headers=_auth(token),
-        json={"phone_e164": "+525512345678"},
+        json={"email": "another@example.com"},
     )
     assert again.status_code == 422
 
 
-def test_complementary_contact_and_suspension(client, db_session) -> None:
+def test_suspended_identity_is_blocked(client, db_session) -> None:
     created = client.post("/session")
     token = created.json()["session_token"]
     identity_id = uuid.UUID(created.json()["identity"]["id"])
-    client.post(
+    registered = client.post(
         "/me/registration",
         headers=_auth(token),
         json={"email": "complete@example.com"},
     )
-    patched = client.patch(
-        "/me/contact",
-        headers=_auth(token),
-        json={"phone_e164": "+525598765432"},
-    )
-    assert patched.status_code == 200
-    assert patched.json()["phone_e164"] == "+525598765432"
-    assert patched.json()["email"] == "complete@example.com"
-
-    other = client.post("/session").json()["session_token"]
-    client.post(
-        "/me/registration",
-        headers=_auth(other),
-        json={"phone_e164": "+525500000099"},
-    )
-    clash = client.patch(
-        "/me/contact",
-        headers=_auth(other),
-        json={"email": "complete@example.com"},
-    )
-    assert clash.status_code == 409
-    unchanged = client.get("/me", headers=_auth(other))
-    assert unchanged.json()["email"] is None
-    assert unchanged.json()["phone_e164"] == "+525500000099"
+    assert registered.status_code == 200
+    assert registered.json()["email"] == "complete@example.com"
+    assert "phone_e164" not in registered.json()
 
     repo = SqlAlchemyIdentityRepository(db_session)
     identity = repo.get_by_id(identity_id)

@@ -62,7 +62,7 @@ paths:
   /me/registration:
     post:
       operationId: registerCurrentIdentity
-      summary: Upgrade guest to registered with email or phone
+      summary: Upgrade guest to registered with email
       security:
         - bearerAuth: []
       requestBody:
@@ -79,49 +79,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/IdentityRead"
         "409":
-          description: Email or phone already in use
+          description: Email already in use
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorDetail"
         "422":
           description: Validation error or already registered
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Suspended"
-
-  /me/contact:
-    patch:
-      operationId: addComplementaryContact
-      summary: Add email or phone when registered with only one identifier
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ContactPatchRequest"
-      responses:
-        "200":
-          description: Updated profile
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IdentityRead"
-        "409":
-          description: Identifier conflict
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorDetail"
-        "422":
-          description: Validation error
           content:
             application/json:
               schema:
@@ -259,10 +223,6 @@ components:
           type: string
           format: email
           nullable: true
-        phone_e164:
-          type: string
-          pattern: "^\\+[1-9]\\d{1,14}$"
-          nullable: true
         is_suspended:
           type: boolean
         created_at:
@@ -274,27 +234,11 @@ components:
 
     RegistrationRequest:
       type: object
-      minProperties: 1
-      maxProperties: 1
+      required: [email]
       properties:
         email:
           type: string
           format: email
-        phone_e164:
-          type: string
-          pattern: "^\\+[1-9]\\d{1,14}$"
-
-    ContactPatchRequest:
-      type: object
-      minProperties: 1
-      maxProperties: 1
-      properties:
-        email:
-          type: string
-          format: email
-        phone_e164:
-          type: string
-          pattern: "^\\+[1-9]\\d{1,14}$"
 
     CheckoutStateRead:
       type: object
