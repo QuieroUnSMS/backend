@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "quierounsms-backend-api",
     "name": "QuieroUnSMS Backend API",
-    "description": "Postman Collection v2.1 for the QuieroUnSMS backend. Keep in sync with repository-root [openapi.yaml](openapi.yaml) (OpenAPI **0.2.0**).\n\n**Auth**: `POST /session` stores `session_token` in collection variables. All `/me/*` routes use collection Bearer auth (`{{session_token}}`).\n\n**Operations**: `bootstrapSession`, `getCurrentIdentity`, `registerCurrentIdentity`, `addComplementaryContact`, `getCheckoutState`, `putCheckoutState`, `listPurchaseHistory`, `appendPurchaseHistory`.",
+    "description": "Postman Collection v2.1 for the QuieroUnSMS backend. Keep in sync with repository-root [openapi.yaml](openapi.yaml) (OpenAPI **0.2.0**).\n\n**Auth**: `POST /session` stores `session_token` in collection variables. All `/me/*` routes use collection Bearer auth (`{{session_token}}`).\n\n**Operations**: `bootstrapSession`, `getCurrentIdentity`, `registerCurrentIdentity`, `getCheckoutState`, `putCheckoutState`, `listPurchaseHistory`, `appendPurchaseHistory`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "version": "0.2.0"
   },
@@ -75,7 +75,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"session_token\": \"opaque-token-example\",\n  \"identity\": {\n    \"id\": \"00000000-0000-4000-8000-000000000010\",\n    \"registration_status\": \"guest\",\n    \"email\": null,\n    \"phone_e164\": null,\n    \"is_suspended\": false,\n    \"created_at\": \"2026-11-24T12:00:00Z\",\n    \"updated_at\": \"2026-11-24T12:00:00Z\"\n  }\n}"
+              "body": "{\n  \"session_token\": \"opaque-token-example\",\n  \"identity\": {\n    \"id\": \"00000000-0000-4000-8000-000000000010\",\n    \"registration_status\": \"guest\",\n    \"email\": null,\n    \"is_suspended\": false,\n    \"created_at\": \"2026-11-24T12:00:00Z\",\n    \"updated_at\": \"2026-11-24T12:00:00Z\"\n  }\n}"
             }
           ]
         },
@@ -104,7 +104,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"session_token\": \"opaque-token-example\",\n  \"identity\": {\n    \"id\": \"00000000-0000-4000-8000-000000000010\",\n    \"registration_status\": \"guest\",\n    \"email\": null,\n    \"phone_e164\": null,\n    \"is_suspended\": false,\n    \"created_at\": \"2026-11-24T12:00:00Z\",\n    \"updated_at\": \"2026-11-24T12:00:00Z\"\n  }\n}"
+              "body": "{\n  \"session_token\": \"opaque-token-example\",\n  \"identity\": {\n    \"id\": \"00000000-0000-4000-8000-000000000010\",\n    \"registration_status\": \"guest\",\n    \"email\": null,\n    \"is_suspended\": false,\n    \"created_at\": \"2026-11-24T12:00:00Z\",\n    \"updated_at\": \"2026-11-24T12:00:00Z\"\n  }\n}"
             }
           ]
         },
@@ -182,7 +182,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": \"buyer@example.com\",\n  \"phone_e164\": \"+525512345678\",\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:05:00Z\"\n}"
+                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": \"buyer@example.com\",\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:05:00Z\"\n}"
                 },
                 {
                   "name": "401 Missing session",
@@ -260,7 +260,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/me/registration",
-                "description": "Guest upgrades with exactly one identifier (email). Expect **200** and `registration_status` = `registered`."
+                "description": "Guest upgrades with email. Expect **200** and `registration_status` = `registered`."
               },
               "response": [
                 {
@@ -274,49 +274,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": \"buyer@example.com\",\n  \"phone_e164\": null,\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:05:00Z\"\n}"
-                }
-              ]
-            },
-            {
-              "name": "registerCurrentIdentity — phone",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"phone_e164\": \"+525551234567\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": "{{baseUrl}}/me/registration",
-                "description": "Guest upgrades with E.164 phone (leading `+`). Expect **200** when unique."
-              },
-              "response": [
-                {
-                  "name": "200 Registered",
-                  "status": "OK",
-                  "code": 200,
-                  "_postman_previewlanguage": "json",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": null,\n  \"phone_e164\": \"+525551234567\",\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:05:00Z\"\n}"
+                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": \"buyer@example.com\",\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:05:00Z\"\n}"
                 }
               ]
             },
@@ -344,7 +302,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/me/registration",
-                "description": "Identifier already belongs to another account. Expect **409**; guest stays guest."
+                "description": "Email already belongs to another account. Expect **409**; guest stays guest."
               },
               "response": [
                 {
@@ -358,12 +316,12 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"detail\": \"El correo o el teléfono ya pertenece a otra cuenta\"\n}"
+                  "body": "{\n  \"detail\": \"El correo ya pertenece a otra cuenta\"\n}"
                 }
               ]
             },
             {
-              "name": "registerCurrentIdentity — invalid phone",
+              "name": "registerCurrentIdentity — invalid email",
               "request": {
                 "method": "POST",
                 "header": [
@@ -378,7 +336,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"phone_e164\": \"555\"\n}",
+                  "raw": "{\n  \"email\": \"not-an-email\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -386,7 +344,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/me/registration",
-                "description": "Non-E.164 phone. Expect **422**."
+                "description": "Invalid email format. Expect **422**."
               },
               "response": []
             },
@@ -406,7 +364,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"phone_e164\": \"+525512345678\"\n}",
+                  "raw": "{\n  \"email\": \"another@example.com\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -414,7 +372,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/me/registration",
-                "description": "Second registration on same identity. Expect **422** (`La cuenta aún no está registrada` / already registered handler)."
+                "description": "Second registration on same identity. Expect **422**."
               },
               "response": [
                 {
@@ -429,138 +387,6 @@
                     }
                   ],
                   "body": "{\n  \"detail\": \"La identidad ya está registrada\"\n}"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "name": "Complementary contact",
-          "description": "`PATCH /me/contact` — operationId: `addComplementaryContact`",
-          "item": [
-            {
-              "name": "addComplementaryContact — phone",
-              "request": {
-                "method": "PATCH",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"phone_e164\": \"+525512345678\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": "{{baseUrl}}/me/contact",
-                "description": "Registered with email only: add missing phone. Expect **200**."
-              },
-              "response": [
-                {
-                  "name": "200 Updated",
-                  "status": "OK",
-                  "code": 200,
-                  "_postman_previewlanguage": "json",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": \"buyer@example.com\",\n  \"phone_e164\": \"+525512345678\",\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:10:00Z\"\n}"
-                }
-              ]
-            },
-            {
-              "name": "addComplementaryContact — email",
-              "request": {
-                "method": "PATCH",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"email\": \"buyer2@example.com\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": "{{baseUrl}}/me/contact",
-                "description": "Registered with phone only: add missing email. Expect **200**."
-              },
-              "response": [
-                {
-                  "name": "200 Updated",
-                  "status": "OK",
-                  "code": 200,
-                  "_postman_previewlanguage": "json",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": "{\n  \"id\": \"00000000-0000-4000-8000-000000000010\",\n  \"registration_status\": \"registered\",\n  \"email\": \"buyer2@example.com\",\n  \"phone_e164\": \"+525551234567\",\n  \"is_suspended\": false,\n  \"created_at\": \"2026-11-24T12:00:00Z\",\n  \"updated_at\": \"2026-11-24T12:10:00Z\"\n}"
-                }
-              ]
-            },
-            {
-              "name": "addComplementaryContact — identifier conflict",
-              "request": {
-                "method": "PATCH",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"email\": \"complete@example.com\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": "{{baseUrl}}/me/contact",
-                "description": "Email or phone already used by another identity. Expect **409**; profile unchanged."
-              },
-              "response": [
-                {
-                  "name": "409 Conflict",
-                  "status": "Conflict",
-                  "code": 409,
-                  "_postman_previewlanguage": "json",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": "{\n  \"detail\": \"El correo o el teléfono ya pertenece a otra cuenta\"\n}"
                 }
               ]
             }
@@ -867,29 +693,6 @@
               }
             ],
             "url": "{{baseUrl}}/me"
-          },
-          "response": []
-        },
-        {
-          "name": "8 — addComplementaryContact (phone)",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"phone_e164\": \"+525512345678\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{baseUrl}}/me/contact"
           },
           "response": []
         }
