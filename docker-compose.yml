@@ -26,3 +26,13 @@ services:
       interval: 3s
       timeout: 5s
       retries: 10
+
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    container_name: quierounsms-swagger-ui
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./openapi.yaml:/spec/openapi.yaml:ro
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
