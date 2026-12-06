@@ -20,6 +20,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: quierounsms_dev
     volumes:
+      - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -36,3 +37,6 @@ services:
       - ./openapi.yaml:/spec/openapi.yaml:ro
     environment:
       SWAGGER_JSON: /spec/openapi.yaml
+
+volumes:
+  postgres_data:
