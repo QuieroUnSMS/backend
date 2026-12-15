@@ -52,7 +52,7 @@ class TestBootstrap:
         self, service: SessionService, identities: MagicMock, credentials: MagicMock
     ) -> None:
         guest = _identity()
-        credential = MagicMock(identity_id=guest.id)
+        credential = MagicMock(identity_id=guest.id, revoked_at=None)
         credentials.get_by_hash.return_value = credential
         identities.get_by_id.return_value = guest
 
@@ -70,7 +70,76 @@ class TestBootstrap:
 
     def test_suspended(self, service: SessionService, identities: MagicMock, credentials: MagicMock) -> None:
         guest = _identity(suspended=True)
-        credentials.get_by_hash.return_value = MagicMock(identity_id=guest.id)
+        credentials.get_by_hash.return_value = MagicMock(identity_id=guest.id, revoked_at=None)
         identities.get_by_id.return_value = guest
         with pytest.raises(IdentitySuspendedError):
             service.resolve("token")
+
+    def test_resolve_rejects_revoked_before_checking_identity(
+        self, service: SessionService, identities: MagicMock, credentials: MagicMock
+    ) -> None:
+        credentials.get_by_hash.return_value = MagicMock(
+            identity_id=uuid.uuid4(),
+            revoked_at=datetime.now(timezone.utc),
+        )
+        with pytest.raises(InvalidSessionError):
+            service.resolve("revoked-token")
+        identities.get_by_id.assert_not_called()
+
+
+class TestLogout:
+    def test_logout_active_session_revokes_credential(
+        self, service: SessionService, credentials: MagicMock
+    ) -> None:
+        credential = MagicMock(id=uuid.uuid4(), revoked_at=None)
+        credentials.get_by_hash.return_value = credential
+
+        service.logout("active-token")
+
+        assert credentials.get_by_hash.call_args.kwargs.get("touch_last_used") is False
+        credentials.revoke.assert_called_once()
+        assert credentials.revoke.call_args.args[0] == credential.id
+        assert isinstance(credentials.revoke.call_args.args[1], datetime)
+
+    def test_logout_unknown_token_raises_invalid_session(
+        self, service: SessionService, credentials: MagicMock
+    ) -> None:
+        credentials.get_by_hash.return_value = None
+
+        with pytest.raises(InvalidSessionError):
+            service.logout("unknown-token")
+
+        credentials.revoke.assert_not_called()
+
+    def test_logout_blank_token_raises_invalid_session(
+        self, service: SessionService, credentials: MagicMock
+    ) -> None:
+        with pytest.raises(InvalidSessionError):
+            service.logout("   ")
+
+        credentials.get_by_hash.assert_not_called()
+        credentials.revoke.assert_not_called()
+
+    def test_logout_already_revoked_is_idempotent(
+        self, service: SessionService, credentials: MagicMock
+    ) -> None:
+        credentials.get_by_hash.return_value = MagicMock(
+            id=uuid.uuid4(),
+            revoked_at=datetime.now(timezone.utc),
+        )
+
+        service.logout("already-revoked-token")
+
+        credentials.revoke.assert_not_called()
+
+    def test_logout_suspended_identity_revokes_without_checking_identity(
+        self, service: SessionService, identities: MagicMock, credentials: MagicMock
+    ) -> None:
+        credential = MagicMock(id=uuid.uuid4(), revoked_at=None)
+        credentials.get_by_hash.return_value = credential
+
+        service.logout("suspended-user-token")
+
+        identities.get_by_id.assert_not_called()
+        identities.suspend.assert_not_called()
+        credentials.revoke.assert_called_once()

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: QuieroUnSMS Backend API
-  version: 0.2.0
+  version: 0.3.0
   description: Canonical HTTP contract for the QuieroUnSMS backend. Updated with every API change.
 
 servers:
@@ -34,6 +34,27 @@ paths:
                 $ref: "#/components/schemas/ErrorDetail"
         "403":
           description: Identity suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+    delete:
+      operationId: logoutSession
+      summary: Log out of the active session
+      description: >
+        Permanently invalidates the caller's presented session credential (for guest, registered,
+        or suspended identities) without deleting the underlying identity or owned activity, and
+        without affecting any other active sessions for that identity. Succeeds idempotently if
+        the presented session credential was already logged out.
+      tags:
+        - session
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Active session logged out (or already logged out)
+        "401":
+          description: Missing, malformed, or unknown session credential
           content:
             application/json:
               schema:

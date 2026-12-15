@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.api.dependencies import get_session_service
+from app.core.exceptions import InvalidSessionError
 from app.models.identity import Identity
 from app.schemas.identity import IdentityRead, SessionBootstrapResponse
 from app.services.session_service import SessionService
@@ -37,3 +38,19 @@ def bootstrap_session(
         session_token=token,
         identity=to_identity_read(identity),
     )
+
+
+@router.delete(
+    "/session",
+    status_code=204,
+    operation_id="logoutSession",
+    responses={401: {"description": "Missing, malformed, or unknown session credential"}},
+)
+def logout_session(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
+    service: SessionService = Depends(get_session_service),
+) -> Response:
+    if credentials is None or not credentials.credentials.strip():
+        raise InvalidSessionError()
+    service.logout(credentials.credentials)
+    return Response(status_code=204)

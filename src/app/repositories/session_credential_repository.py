@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models.identity import SessionCredential
@@ -18,11 +18,24 @@ class SqlAlchemySessionCredentialRepository:
         self._session.refresh(credential)
         return credential
 
-    def get_by_hash(self, token_hash: str) -> SessionCredential | None:
+    def get_by_hash(
+        self, token_hash: str, *, touch_last_used: bool = True
+    ) -> SessionCredential | None:
         credential = self._session.scalar(
             select(SessionCredential).where(SessionCredential.token_hash == token_hash)
         )
-        if credential is not None:
+        if credential is not None and touch_last_used and credential.revoked_at is None:
             credential.last_used_at = datetime.now(timezone.utc)
             self._session.commit()
         return credential
+
+    def revoke(self, credential_id: uuid.UUID, when: datetime) -> None:
+        self._session.execute(
+            update(SessionCredential)
+            .where(
+                SessionCredential.id == credential_id,
+                SessionCredential.revoked_at.is_(None),
+            )
+            .values(revoked_at=when)
+        )
+        self._session.commit()

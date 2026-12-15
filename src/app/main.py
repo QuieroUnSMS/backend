@@ -10,7 +10,7 @@ from app.core.exceptions import (
 )
 from app.models import identity as _identity_models  # noqa: F401
 
-app = FastAPI(title="QuieroUnSMS Backend", version="0.2.0")
+app = FastAPI(title="QuieroUnSMS Backend", version="0.3.0")
 app.include_router(session.router)
 app.include_router(me.router)
 

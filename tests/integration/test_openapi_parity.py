@@ -1,0 +1,23 @@
+from pathlib import Path
+
+import yaml
+
+from app.main import app
+
+
+def test_openapi_contract_parity() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    contract = yaml.safe_load((repo_root / "openapi.yaml").read_text(encoding="utf-8"))
+    generated = app.openapi()
+
+    assert generated["info"]["version"] == contract["info"]["version"]
+    assert set(generated["paths"].keys()) == set(contract["paths"].keys())
+
+    for path, methods in contract["paths"].items():
+        gen_methods = generated["paths"][path]
+        assert set(gen_methods.keys()) == set(methods.keys())
+
+    logout_op = generated["paths"]["/session"]["delete"]
+    assert logout_op["operationId"] == "logoutSession"
+    assert "204" in logout_op["responses"]
+    assert "401" in logout_op["responses"]
