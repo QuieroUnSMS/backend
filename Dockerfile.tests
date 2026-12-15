@@ -23,7 +23,7 @@ ENV UV_COMPILE_BYTECODE=1 \
     CI=true \
     PYTHONUNBUFFERED=1
 
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md openapi.yaml ./
 COPY src ./src
 COPY tests ./tests
 
