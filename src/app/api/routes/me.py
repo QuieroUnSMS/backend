@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_current_identity, get_identity_service
 from app.api.routes.session import to_identity_read
@@ -7,8 +7,6 @@ from app.schemas.identity import (
     CheckoutStateRead,
     CheckoutStateWrite,
     IdentityRead,
-    PurchaseHistoryCreate,
-    PurchaseHistoryEntry,
     RegistrationRequest,
 )
 from app.services.identity_service import IdentityService
@@ -48,32 +46,3 @@ def put_checkout(
 ) -> CheckoutStateRead:
     row = service.put_checkout(identity, payload.state)
     return CheckoutStateRead(state=dict(row.state), updated_at=row.updated_at)
-
-
-@router.get("/purchase-history", response_model=list[PurchaseHistoryEntry])
-def list_purchases(
-    identity: Identity = Depends(get_current_identity),
-    service: IdentityService = Depends(get_identity_service),
-) -> list[PurchaseHistoryEntry]:
-    return [
-        PurchaseHistoryEntry(id=entry.id, summary=entry.summary, created_at=entry.created_at)
-        for entry in service.list_purchases(identity)
-    ]
-
-
-@router.post(
-    "/purchase-history",
-    response_model=PurchaseHistoryEntry,
-    status_code=status.HTTP_201_CREATED,
-)
-def add_purchase(
-    payload: PurchaseHistoryCreate,
-    identity: Identity = Depends(get_current_identity),
-    service: IdentityService = Depends(get_identity_service),
-) -> PurchaseHistoryEntry:
-    entry = service.add_purchase(identity, payload.summary)
-    return PurchaseHistoryEntry(
-        id=entry.id,
-        summary=entry.summary,
-        created_at=entry.created_at,
-    )

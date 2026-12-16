@@ -21,3 +21,10 @@ def test_openapi_contract_parity() -> None:
     assert logout_op["operationId"] == "logoutSession"
     assert "204" in logout_op["responses"]
     assert "401" in logout_op["responses"]
+
+    assert "/me/purchase-history" not in generated["paths"]
+    for prefix in ("/numbers", "/services", "/providers"):
+        assert not any(path.startswith(prefix) for path in generated["paths"])
+    schemas = generated["components"]["schemas"]
+    assert "PurchaseHistoryEntry" not in schemas
+    assert "PurchaseHistoryCreate" not in schemas

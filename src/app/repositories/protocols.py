@@ -5,7 +5,6 @@ from typing import Any, Protocol
 from app.models.identity import (
     Identity,
     IdentityCheckoutState,
-    IdentityPurchaseHistoryEntry,
     SessionCredential,
 )
 
@@ -26,12 +25,6 @@ class IdentityRepositoryProtocol(Protocol):
     def upsert_checkout(
         self, identity_id: uuid.UUID, state: dict[str, Any]
     ) -> IdentityCheckoutState: ...
-
-    def list_purchases(self, identity_id: uuid.UUID) -> list[IdentityPurchaseHistoryEntry]: ...
-
-    def add_purchase(
-        self, identity_id: uuid.UUID, summary: str
-    ) -> IdentityPurchaseHistoryEntry: ...
 
 
 class SessionCredentialRepositoryProtocol(Protocol):

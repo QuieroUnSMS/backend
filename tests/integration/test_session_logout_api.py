@@ -2,10 +2,14 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
+from decimal import Decimal
+
+from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from app.core.security import generate_session_token, hash_session_token
 from app.models.identity import Identity, SessionCredential
+from app.models.numbers import Numbers, Provider, Service
 from app.repositories.identity_repository import SqlAlchemyIdentityRepository
 from app.repositories.session_credential_repository import (
     SqlAlchemySessionCredentialRepository,
@@ -31,14 +35,21 @@ def test_guest_logout_revokes_session_and_preserves_data(client, db_session) -> 
         ).status_code
         == 200
     )
-    assert (
-        client.post(
-            "/me/purchase-history",
-            headers=_auth(token),
-            json={"summary": "Guest order"},
-        ).status_code
-        == 201
+    service = Service(name="google")
+    provider = Provider(name="grizzly_sms", alias="Grizzly SMS")
+    db_session.add_all([service, provider])
+    db_session.flush()
+    number_row = Numbers(
+        identity_id=identity_id,
+        service_id=service.id,
+        provider_id=provider.id,
+        phone_number="525512345678",
+        price=Decimal("10.00"),
+        currency="MXN",
+        provider_activation_id="act-logout-guest",
     )
+    db_session.add(number_row)
+    db_session.commit()
 
     logout = client.delete("/session", headers=_auth(token))
     assert logout.status_code == 204
@@ -48,8 +59,6 @@ def test_guest_logout_revokes_session_and_preserves_data(client, db_session) -> 
         ("GET", "/me", {}),
         ("GET", "/me/checkout-state", {}),
         ("PUT", "/me/checkout-state", {"json": {"state": {"step": "other"}}}),
-        ("GET", "/me/purchase-history", {}),
-        ("POST", "/me/purchase-history", {"json": {"summary": "Blocked"}}),
         ("POST", "/me/registration", {"json": {"email": "blocked@example.com"}}),
         ("POST", "/session", {}),
     ]:
@@ -62,9 +71,11 @@ def test_guest_logout_revokes_session_and_preserves_data(client, db_session) -> 
     checkout = identity_repo.get_checkout(identity_id)
     assert checkout is not None
     assert checkout.state == {"step": "payment"}
-    purchases = identity_repo.list_purchases(identity_id)
-    assert len(purchases) == 1
-    assert purchases[0].summary == "Guest order"
+    persisted_numbers = list(
+        db_session.scalars(select(Numbers).where(Numbers.identity_id == identity_id))
+    )
+    assert len(persisted_numbers) == 1
+    assert persisted_numbers[0].provider_activation_id == "act-logout-guest"
 
 
 def test_registered_logout_preserves_identity_and_isolates_sibling_session(
@@ -82,14 +93,6 @@ def test_registered_logout_preserves_identity_and_isolates_sibling_session(
             json={"state": {"step": "confirm"}},
         ).status_code
         == 200
-    )
-    assert (
-        client.post(
-            "/me/purchase-history",
-            headers=_auth(token_a),
-            json={"summary": "Registered order"},
-        ).status_code
-        == 201
     )
     reg = client.post(
         "/me/registration",
@@ -114,9 +117,6 @@ def test_registered_logout_preserves_identity_and_isolates_sibling_session(
     assert client.get("/me/checkout-state", headers=_auth(token_b)).json()["state"] == {
         "step": "confirm"
     }
-    history_b = client.get("/me/purchase-history", headers=_auth(token_b)).json()
-    assert len(history_b) == 1
-    assert history_b[0]["summary"] == "Registered order"
 
 
 def test_fresh_session_after_logout_is_isolated(client) -> None:
@@ -132,14 +132,6 @@ def test_fresh_session_after_logout_is_isolated(client) -> None:
             json={"state": {"step": "checkout"}},
         ).status_code
         == 200
-    )
-    assert (
-        client.post(
-            "/me/purchase-history",
-            headers=_auth(token_1),
-            json={"summary": "Prior purchase"},
-        ).status_code
-        == 201
     )
     assert (
         client.post(
@@ -163,7 +155,6 @@ def test_fresh_session_after_logout_is_isolated(client) -> None:
     assert second.json()["identity"]["registration_status"] == "guest"
     assert second.json()["identity"]["email"] is None
     assert client.get("/me/checkout-state", headers=_auth(token_2)).json()["state"] == {}
-    assert client.get("/me/purchase-history", headers=_auth(token_2)).json() == []
 
     conflict = client.post(
         "/me/registration",

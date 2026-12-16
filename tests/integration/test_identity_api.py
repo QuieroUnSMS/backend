@@ -25,20 +25,18 @@ def test_guest_session_checkout_and_history(client) -> None:
     assert saved.status_code == 200
     assert saved.json()["state"]["step"] == "payment"
 
-    purchase = client.post(
-        "/me/purchase-history",
-        headers=_auth(token),
-        json={"summary": "Test purchase"},
-    )
-    assert purchase.status_code == 201
-
     again = client.get("/me/checkout-state", headers=_auth(token))
     assert again.status_code == 200
     assert again.json()["state"]["step"] == "payment"
 
-    history = client.get("/me/purchase-history", headers=_auth(token))
-    assert history.status_code == 200
-    assert history.json()[0]["summary"] == "Test purchase"
+    retired_get = client.get("/me/purchase-history", headers=_auth(token))
+    assert retired_get.status_code == 404
+    retired_post = client.post(
+        "/me/purchase-history",
+        headers=_auth(token),
+        json={"summary": "Retired"},
+    )
+    assert retired_post.status_code == 404
 
     missing = client.get("/me")
     assert missing.status_code == 401
@@ -49,14 +47,14 @@ def test_invalid_bearer_on_session(client) -> None:
     assert response.status_code == 401
 
 
-def test_register_keeps_history_and_rejects_duplicate(client) -> None:
+def test_register_keeps_checkout_and_rejects_duplicate(client) -> None:
     first = client.post("/session")
     token = first.json()["session_token"]
     identity_id = first.json()["identity"]["id"]
-    client.post(
-        "/me/purchase-history",
+    client.put(
+        "/me/checkout-state",
         headers=_auth(token),
-        json={"summary": "Before register"},
+        json={"state": {"step": "before-register"}},
     )
 
     registered = client.post(
@@ -69,8 +67,8 @@ def test_register_keeps_history_and_rejects_duplicate(client) -> None:
     assert registered.json()["registration_status"] == "registered"
     assert registered.json()["email"] == "buyer@example.com"
 
-    history = client.get("/me/purchase-history", headers=_auth(token))
-    assert history.json()[0]["summary"] == "Before register"
+    checkout = client.get("/me/checkout-state", headers=_auth(token))
+    assert checkout.json()["state"] == {"step": "before-register"}
 
     second = client.post("/session")
     other = second.json()["session_token"]
@@ -118,5 +116,5 @@ def test_suspended_identity_is_blocked(client, db_session) -> None:
     blocked = client.get("/me", headers=_auth(token))
     assert blocked.status_code == 403
     assert "suspendida" in blocked.json()["detail"]
-    hidden = client.get("/me/purchase-history", headers=_auth(token))
+    hidden = client.get("/me/checkout-state", headers=_auth(token))
     assert hidden.status_code == 403

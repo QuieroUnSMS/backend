@@ -1,0 +1,279 @@
+openapi: 3.1.0
+info:
+  title: QuieroUnSMS Backend API
+  version: 0.4.0
+  description: Canonical HTTP contract for the QuieroUnSMS backend. Updated with every API change.
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+
+paths:
+  /session:
+    post:
+      operationId: bootstrapSession
+      summary: Create a guest session or resume the current one
+      responses:
+        "201":
+          description: New guest identity and session credential issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionBootstrapResponse"
+        "200":
+          description: Existing session recognized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionBootstrapResponse"
+        "401":
+          description: Invalid bearer when provided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identity suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+    delete:
+      operationId: logoutSession
+      summary: Log out of the active session
+      description: >
+        Permanently invalidates the caller's presented session credential (for guest, registered,
+        or suspended identities) without deleting the underlying identity or owned activity, and
+        without affecting any other active sessions for that identity. Succeeds idempotently if
+        the presented session credential was already logged out.
+      tags:
+        - session
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Active session logged out (or already logged out)
+        "401":
+          description: Missing, malformed, or unknown session credential
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+  /me:
+    get:
+      operationId: getCurrentIdentity
+      summary: Current identity profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityRead"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identity suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+  /me/registration:
+    post:
+      operationId: registerCurrentIdentity
+      summary: Upgrade guest to registered with email
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationRequest"
+      responses:
+        "200":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityRead"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: Validation error or already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identity suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+  /me/checkout-state:
+    get:
+      operationId: getCheckoutState
+      summary: Get in-progress checkout placeholder
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Checkout state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutStateRead"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identity suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+    put:
+      operationId: putCheckoutState
+      summary: Replace checkout placeholder
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutStateWrite"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutStateRead"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identity suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  schemas:
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+
+    ValidationError:
+      type: object
+      description: FastAPI-style validation payload
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items: {}
+              msg:
+                type: string
+              type:
+                type: string
+
+    SessionBootstrapResponse:
+      type: object
+      required: [session_token, identity]
+      properties:
+        session_token:
+          type: string
+        identity:
+          $ref: "#/components/schemas/IdentityRead"
+
+    IdentityRead:
+      type: object
+      required: [id, registration_status, is_suspended, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        registration_status:
+          type: string
+          enum: [guest, registered]
+        email:
+          type: string
+          nullable: true
+        is_suspended:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    RegistrationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    CheckoutStateRead:
+      type: object
+      required: [state, updated_at]
+      properties:
+        state:
+          type: object
+          additionalProperties: true
+        updated_at:
+          type: string
+          format: date-time
+
+    CheckoutStateWrite:
+      type: object
+      required: [state]
+      properties:
+        state:
+          type: object
+          additionalProperties: true

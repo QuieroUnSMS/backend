@@ -7,7 +7,7 @@ from app.core.exceptions import (
     DuplicateIdentifierError,
     IdentitySuspendedError,
 )
-from app.models.identity import Identity, IdentityCheckoutState, IdentityPurchaseHistoryEntry
+from app.models.identity import Identity, IdentityCheckoutState
 from app.repositories.protocols import IdentityRepositoryProtocol
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -27,12 +27,6 @@ class IdentityService:
         self, identity: Identity, state: dict[str, Any]
     ) -> IdentityCheckoutState:
         return self._identities.upsert_checkout(identity.id, state)
-
-    def list_purchases(self, identity: Identity) -> list[IdentityPurchaseHistoryEntry]:
-        return self._identities.list_purchases(identity.id)
-
-    def add_purchase(self, identity: Identity, summary: str) -> IdentityPurchaseHistoryEntry:
-        return self._identities.add_purchase(identity.id, summary)
 
     def register(self, identity: Identity, *, email: str) -> Identity:
         self._ensure_active(identity)

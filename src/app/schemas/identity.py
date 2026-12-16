@@ -41,13 +41,3 @@ class CheckoutStateWrite(BaseModel):
 class CheckoutStateRead(BaseModel):
     state: dict[str, Any]
     updated_at: datetime
-
-
-class PurchaseHistoryCreate(BaseModel):
-    summary: str = Field(..., min_length=1, max_length=255)
-
-
-class PurchaseHistoryEntry(BaseModel):
-    id: uuid.UUID
-    summary: str
-    created_at: datetime

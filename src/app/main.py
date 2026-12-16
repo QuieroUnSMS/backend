@@ -9,8 +9,9 @@ from app.core.exceptions import (
     InvalidSessionError,
 )
 from app.models import identity as _identity_models  # noqa: F401
+from app.models import numbers as _numbers_models  # noqa: F401
 
-app = FastAPI(title="QuieroUnSMS Backend", version="0.3.0")
+app = FastAPI(title="QuieroUnSMS Backend", version="0.4.0")
 app.include_router(session.router)
 app.include_router(me.router)
 

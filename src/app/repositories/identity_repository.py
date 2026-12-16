@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 from app.models.identity import (
     Identity,
     IdentityCheckoutState,
-    IdentityPurchaseHistoryEntry,
 )
 
 
@@ -64,21 +63,3 @@ class SqlAlchemyIdentityRepository:
         self._session.commit()
         self._session.refresh(row)
         return row
-
-    def list_purchases(self, identity_id: uuid.UUID) -> list[IdentityPurchaseHistoryEntry]:
-        return list(
-            self._session.scalars(
-                select(IdentityPurchaseHistoryEntry)
-                .where(IdentityPurchaseHistoryEntry.identity_id == identity_id)
-                .order_by(IdentityPurchaseHistoryEntry.created_at)
-            )
-        )
-
-    def add_purchase(
-        self, identity_id: uuid.UUID, summary: str
-    ) -> IdentityPurchaseHistoryEntry:
-        entry = IdentityPurchaseHistoryEntry(identity_id=identity_id, summary=summary)
-        self._session.add(entry)
-        self._session.commit()
-        self._session.refresh(entry)
-        return entry

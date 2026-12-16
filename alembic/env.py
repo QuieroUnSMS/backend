@@ -8,9 +8,9 @@ from app.db.base import Base
 from app.models.identity import (  # noqa: F401
     Identity,
     IdentityCheckoutState,
-    IdentityPurchaseHistoryEntry,
     SessionCredential,
 )
+from app.models.numbers import Numbers, Provider, Service  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
