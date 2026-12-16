@@ -4,6 +4,9 @@ services:
     container_name: quierounsms-api
     ports:
       - "8000:8000"
+    volumes:
+      - ./src:/app/src
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "src", "--reload"]
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/quierounsms_dev
     depends_on:
@@ -38,5 +41,44 @@ services:
     environment:
       SWAGGER_JSON: /spec/openapi.yaml
 
+  schemaspy:
+    image: schemaspy/schemaspy:latest
+    container_name: quierounsms-schemaspy
+    user: "0:0"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - schemaspy_output:/output
+    command:
+      - -t
+      - pgsql11
+      - -host
+      - db
+      - -port
+      - "5432"
+      - -db
+      - quierounsms_dev
+      - -u
+      - postgres
+      - -p
+      - postgres
+      - -s
+      - public
+      - -imageformat
+      - svg
+
+  erd-ui:
+    image: nginx:alpine
+    container_name: quierounsms-erd-ui
+    ports:
+      - "8081:80"
+    volumes:
+      - schemaspy_output:/usr/share/nginx/html:ro
+    depends_on:
+      schemaspy:
+        condition: service_completed_successfully
+
 volumes:
   postgres_data:
+  schemaspy_output:
