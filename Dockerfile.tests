@@ -23,7 +23,8 @@ ENV UV_COMPILE_BYTECODE=1 \
     CI=true \
     PYTHONUNBUFFERED=1
 
-COPY pyproject.toml uv.lock README.md openapi.yaml ./
+COPY pyproject.toml uv.lock README.md openapi.yaml alembic.ini ./
+COPY alembic ./alembic
 COPY src ./src
 COPY tests ./tests
 
