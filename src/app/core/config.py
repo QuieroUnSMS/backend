@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.models.numbers import SmsProvider
@@ -10,6 +11,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/quierounsms_dev"
     grizzly_sms_api_key: str = ""
+    admin_token: SecretStr | None = None
 
     def get_provider_api_key(self, provider: SmsProvider) -> str:
         """Return the environment-configured API key for a codebase-defined SMS provider."""

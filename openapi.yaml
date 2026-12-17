@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: QuieroUnSMS Backend API
-  version: 0.4.0
+  version: 0.5.0
   description: Canonical HTTP contract for the QuieroUnSMS backend. Updated with every API change.
 
 servers:
@@ -186,13 +186,50 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorDetail"
 
+  /admin/status:
+    get:
+      operationId: getAdminStatus
+      summary: Verify administrative access and operational readiness
+      description: >
+        Token-protected administrative foundation endpoint. Confirms that the caller
+        presented the valid configured administrative bearer token and that the
+        administrative route surface is operational.
+      tags:
+        - admin
+      security:
+        - adminBearerAuth: []
+      responses:
+        "200":
+          description: Administrative access authorized and service operational
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStatusRead"
+        "401":
+          description: Missing, invalid, malformed, retired, or unconfigured administrative token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: opaque
+    adminBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
   schemas:
+    AdminStatusRead:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
     ErrorDetail:
       type: object
       properties:
