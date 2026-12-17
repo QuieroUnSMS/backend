@@ -1,0 +1,49 @@
+# Feature contract (003-user-logout)
+# Merge this operation into repository-root openapi.yaml at implementation time.
+
+openapi: 3.1.0
+info:
+  title: QuieroUnSMS Backend API — Active Session Logout extension
+  version: 0.3.0
+  description: Terminates the caller's active session credential while preserving the underlying identity and activity.
+
+paths:
+  /session:
+    delete:
+      operationId: logoutSession
+      summary: Log out of the active session
+      description: >
+        Permanently invalidates the caller's presented session credential (for guest, registered,
+        or suspended identities) without deleting the underlying identity or owned activity, and
+        without affecting any other active sessions for that identity. Succeeds idempotently if
+        the presented session credential was already logged out.
+      tags:
+        - session
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Active session logged out (or already logged out)
+        "401":
+          description: Missing, malformed, or unknown session credential
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  schemas:
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object

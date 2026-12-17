@@ -10,7 +10,7 @@ from app.models.identity import (  # noqa: F401
     IdentityCheckoutState,
     SessionCredential,
 )
-from app.models.numbers import Numbers, Provider, Service  # noqa: F401
+from app.models.numbers import Numbers, Service  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

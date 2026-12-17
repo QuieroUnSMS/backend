@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.security import generate_session_token, hash_session_token
 from app.models.identity import Identity, SessionCredential
-from app.models.numbers import Numbers, Provider, Service
+from app.models.numbers import Numbers, Service, SmsProvider
 from app.repositories.identity_repository import SqlAlchemyIdentityRepository
 from app.repositories.session_credential_repository import (
     SqlAlchemySessionCredentialRepository,
@@ -36,13 +36,12 @@ def test_guest_logout_revokes_session_and_preserves_data(client, db_session) -> 
         == 200
     )
     service = Service(name="google")
-    provider = Provider(name="grizzly_sms", alias="Grizzly SMS")
-    db_session.add_all([service, provider])
+    db_session.add(service)
     db_session.flush()
     number_row = Numbers(
         identity_id=identity_id,
         service_id=service.id,
-        provider_id=provider.id,
+        provider=SmsProvider.GRIZZLY_SMS,
         phone_number="525512345678",
         price=Decimal("10.00"),
         currency="MXN",

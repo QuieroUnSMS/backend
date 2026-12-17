@@ -34,6 +34,22 @@ API docs: http://localhost:8000/docs
 
 Canonical HTTP contract: [openapi.yaml](openapi.yaml) (must stay in sync with `/docs`).
 
+## Database ER Diagram (Docker)
+
+After starting `db` and running `uv run alembic upgrade head`, launch the SchemaSpy + Nginx web UI:
+
+```bash
+docker compose up -d erd-ui
+```
+
+Open http://localhost:8081 (see the **Relationships** tab for the interactive SVG ER diagram).
+
+After applying new migrations, regenerate the diagrams with:
+
+```bash
+docker compose up --force-recreate schemaspy
+```
+
 ## Tests
 
 ```bash
@@ -54,5 +70,3 @@ GitHub Actions runs the same commands on every **pull request** and every **push
 3. Integration tests against ephemeral PostgreSQL 18.7:
    `TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/quierounsms_test`
    `uv run pytest tests/integration -q`
-
-Feature acceptance: [specs/002-github-actions/quickstart.md](specs/002-github-actions/quickstart.md)

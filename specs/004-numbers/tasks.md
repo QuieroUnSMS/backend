@@ -216,3 +216,12 @@ Task T017: "Remove list_purchases and add_purchase from src/app/repositories/pro
 - [X] T022 Update `tests/integration/test_number_persistence.py` so chronological `ORDER BY created_at` is verified across distinct timestamps (including out-of-order insertion) and assert `Service.created_at` and `Provider.created_at` are populated per FR-010, US2/AC3, FR-003 (partial)
 - [X] T023 Extend `tests/integration/test_number_persistence.py` to assert Alembic migration `006` creates all expected indexes, unique constraints, and `ON DELETE RESTRICT` foreign keys, add direct-SQL `CHECK` assertions for untrimmed `services.name` and `providers.alias`, and wrap expected `IntegrityError` checks in `db_session.begin_nested()` savepoints to eliminate `SAWarning` rollback warnings per SC-004, data-model.md (partial)
 - [X] T024 Align the docstring `Revision ID` in `alembic/versions/006_replace_purchase_history_with_numbers.py` with `revision = "006_add_numbers_tables"` per plan: Alembic migration 006 (partial)
+
+
+---
+
+## Phase 8: Provider Design Update (2026-12-17)
+
+- [X] T025 Replace database `Provider` (`providers` table) with codebase-defined `SmsProvider` (`GRIZZLY_SMS = "grizzly_sms"`, `display_name = "GrizzlySMS"`) in `src/app/models/numbers.py`, replace `numbers.provider_id` FK with normalized `numbers.provider` column (`ck_numbers_provider_normalized`, `ix_numbers_provider`), and update `alembic/env.py` and `alembic/versions/006_replace_purchase_history_with_numbers.py` per FR-003, FR-004, FR-008
+- [X] T026 Add `GRIZZLY_SMS_API_KEY` environment-variable setting and `Settings.get_provider_api_key(SmsProvider)` in `src/app/core/config.py`, document `GRIZZLY_SMS_API_KEY=` in `.env.example`, and update unit/integration tests (`tests/unit/test_number_models.py`, `tests/integration/test_number_persistence.py`, `tests/integration/test_session_logout_api.py`) per FR-003
+- [X] T027 Sync `specs/004-numbers/spec.md`, `data-model.md`, `plan.md`, `research.md`, and `quickstart.md` with codebase-defined `SmsProvider` and environment-variable provider API keys

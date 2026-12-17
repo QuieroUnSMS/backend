@@ -3,7 +3,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.models.numbers import Numbers, Provider, Service
+from app.core.config import Settings
+from app.models.numbers import Numbers, Service, SmsProvider
 
 
 class TestServiceValidation:
@@ -21,26 +22,16 @@ class TestServiceValidation:
             Service(name=raw_name)
 
 
-class TestProviderValidation:
-    def test_accepts_canonical_name_and_alias(self) -> None:
-        provider = Provider(name="grizzly_sms", alias="Grizzly SMS")
-        assert provider.name == "grizzly_sms"
-        assert provider.alias == "Grizzly SMS"
+class TestSmsProviderRegistry:
+    def test_grizzly_sms_provider_defined_with_display_name(self) -> None:
+        assert SmsProvider.GRIZZLY_SMS == "grizzly_sms"
+        assert SmsProvider.GRIZZLY_SMS.display_name == "GrizzlySMS"
 
-    def test_normalizes_name_and_trims_alias_preserving_case(self) -> None:
-        provider = Provider(name="  Grizzly_SMS ", alias="  Grizzly Primary  ")
-        assert provider.name == "grizzly_sms"
-        assert provider.alias == "Grizzly Primary"
-
-    @pytest.mark.parametrize("raw_name", ["", "   ", "\t"])
-    def test_rejects_blank_name(self, raw_name: str) -> None:
-        with pytest.raises(ValueError):
-            Provider(name=raw_name, alias="Valid Alias")
-
-    @pytest.mark.parametrize("raw_alias", ["", "   ", "\n\t"])
-    def test_rejects_blank_alias(self, raw_alias: str) -> None:
-        with pytest.raises(ValueError):
-            Provider(name="grizzly_sms", alias=raw_alias)
+    def test_settings_exposes_grizzly_sms_api_key(self, monkeypatch) -> None:
+        monkeypatch.setenv("GRIZZLY_SMS_API_KEY", "secret-grizzly-key")
+        settings = Settings()
+        assert settings.grizzly_sms_api_key == "secret-grizzly-key"
+        assert settings.get_provider_api_key(SmsProvider.GRIZZLY_SMS) == "secret-grizzly-key"
 
 
 class TestNumbersValidation:
@@ -48,7 +39,7 @@ class TestNumbersValidation:
         return {
             "identity_id": uuid.uuid4(),
             "service_id": uuid.uuid4(),
-            "provider_id": uuid.uuid4(),
+            "provider": SmsProvider.GRIZZLY_SMS,
             "phone_number": "525512345678",
             "price": Decimal("12.3456"),
             "currency": "MXN",
@@ -60,10 +51,22 @@ class TestNumbersValidation:
         assert zero_row.price == Decimal("0")
         assert zero_row.currency == "MXN"
         assert zero_row.phone_number == "525512345678"
+        assert zero_row.provider == "grizzly_sms"
 
-        decimal_row = Numbers(**(self._valid_kwargs() | {"price": Decimal("0.0850"), "currency": "USD"}))
+        decimal_row = Numbers(
+            **(
+                self._valid_kwargs()
+                | {"provider": "  GRIZZLY_SMS ", "price": Decimal("0.0850"), "currency": "USD"}
+            )
+        )
+        assert decimal_row.provider == "grizzly_sms"
         assert decimal_row.price == Decimal("0.0850")
         assert decimal_row.currency == "USD"
+
+    @pytest.mark.parametrize("bad_provider", ["", "   ", "unknown_provider"])
+    def test_rejects_invalid_or_unknown_provider(self, bad_provider: str) -> None:
+        with pytest.raises(ValueError):
+            Numbers(**(self._valid_kwargs() | {"provider": bad_provider}))
 
     @pytest.mark.parametrize(
         "raw_phone",

@@ -2,6 +2,7 @@ import re
 import uuid
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from enum import StrEnum
 
 from sqlalchemy import (
     CheckConstraint,
@@ -19,6 +20,18 @@ from sqlalchemy.orm import Mapped, mapped_column, validates
 from app.db.base import Base
 
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+
+
+class SmsProvider(StrEnum):
+    """Codebase-defined external SMS providers (API keys configured in Settings)."""
+
+    GRIZZLY_SMS = "grizzly_sms"
+
+    @property
+    def display_name(self) -> str:
+        return {
+            SmsProvider.GRIZZLY_SMS: "GrizzlySMS",
+        }[self]
 
 
 def _normalize_canonical_name(field: str, value: str) -> str:
@@ -70,49 +83,15 @@ class Service(Base):
         return _normalize_canonical_name("service name", value)
 
 
-class Provider(Base):
-    """Extensible registry of external third-party SMS providers."""
-
-    __tablename__ = "providers"
-    __table_args__ = (
-        UniqueConstraint("name", name="uq_providers_name"),
-        CheckConstraint(
-            "btrim(name) <> '' AND name = lower(btrim(name))",
-            name="ck_providers_name_normalized",
-        ),
-        CheckConstraint(
-            "btrim(alias) <> '' AND alias = btrim(alias)",
-            name="ck_providers_alias_non_empty",
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-    )
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
-    alias: Mapped[str] = mapped_column(String(120), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    )
-
-    @validates("name")
-    def _validate_name(self, _key: str, value: str) -> str:
-        return _normalize_canonical_name("provider name", value)
-
-    @validates("alias")
-    def _validate_alias(self, _key: str, value: str) -> str:
-        return _require_non_empty("provider alias", value, trim=True)
-
-
 class Numbers(Base):
     """Append-only record of a user using a provider-supplied temporary phone number."""
 
     __tablename__ = "numbers"
     __table_args__ = (
+        CheckConstraint(
+            "btrim(provider) <> '' AND provider = lower(btrim(provider))",
+            name="ck_numbers_provider_normalized",
+        ),
         CheckConstraint(
             "btrim(phone_number) <> ''",
             name="ck_numbers_phone_non_empty",
@@ -131,7 +110,7 @@ class Numbers(Base):
         ),
         Index("ix_numbers_identity_created_at", "identity_id", "created_at"),
         Index("ix_numbers_service_id", "service_id"),
-        Index("ix_numbers_provider_id", "provider_id"),
+        Index("ix_numbers_provider", "provider"),
         Index("ix_numbers_phone_number", "phone_number"),
         Index("ix_numbers_provider_activation_id", "provider_activation_id"),
     )
@@ -151,11 +130,7 @@ class Numbers(Base):
         ForeignKey("services.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    provider_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("providers.id", ondelete="RESTRICT"),
-        nullable=False,
-    )
+    provider: Mapped[str] = mapped_column(String(100), nullable=False)
     phone_number: Mapped[str] = mapped_column(String(64), nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
@@ -165,6 +140,14 @@ class Numbers(Base):
         nullable=False,
         server_default=func.now(),
     )
+
+    @validates("provider")
+    def _validate_provider(self, _key: str, value: str | SmsProvider) -> str:
+        normalized = _normalize_canonical_name("provider", str(value))
+        try:
+            return SmsProvider(normalized).value
+        except ValueError as exc:
+            raise ValueError(f"unsupported provider: {value}") from exc
 
     @validates("phone_number")
     def _validate_phone_number(self, _key: str, value: str) -> str:
