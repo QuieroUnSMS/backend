@@ -12,3 +12,7 @@ class DuplicateIdentifierError(Exception):
 
 class AlreadyRegisteredError(Exception):
     """Raised when registration is attempted on an already registered identity."""
+
+
+class InvalidAdminTokenError(Exception):
+    """Raised when an administrative access token is missing, invalid, or unconfigured."""

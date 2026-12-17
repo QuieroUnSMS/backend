@@ -28,3 +28,21 @@ def test_openapi_contract_parity() -> None:
     schemas = generated["components"]["schemas"]
     assert "PurchaseHistoryEntry" not in schemas
     assert "PurchaseHistoryCreate" not in schemas
+
+    assert generated["info"]["version"] == "0.5.0"
+    admin_status_op = generated["paths"]["/admin/status"]["get"]
+    assert admin_status_op["operationId"] == "getAdminStatus"
+    assert "200" in admin_status_op["responses"]
+    assert "401" in admin_status_op["responses"]
+    assert admin_status_op["security"] == [{"adminBearerAuth": []}]
+
+    security_schemes = generated["components"]["securitySchemes"]
+    assert security_schemes["adminBearerAuth"] == {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque",
+    }
+
+    admin_status_schema = schemas["AdminStatusRead"]
+    assert admin_status_schema["required"] == ["status"]
+    assert admin_status_schema["properties"]["status"]["const"] == "ok"
