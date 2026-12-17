@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: QuieroUnSMS Backend API — Admin Routes Contract Fragment
+  version: 0.5.0
+  description: >
+    Feature 005 contract additions to merge into repository root openapi.yaml
+    (bump root info.version to 0.5.0, add adminBearerAuth securityScheme,
+    add /admin/status path, and add AdminStatusRead schema).
+
+paths:
+  /admin/status:
+    get:
+      operationId: getAdminStatus
+      summary: Verify administrative access and operational readiness
+      description: >
+        Token-protected administrative foundation endpoint. Confirms that the caller
+        presented the valid configured administrative bearer token and that the
+        administrative route surface is operational.
+      tags:
+        - admin
+      security:
+        - adminBearerAuth: []
+      responses:
+        "200":
+          description: Administrative access authorized and service operational
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStatusRead"
+        "401":
+          description: Missing, invalid, malformed, retired, or unconfigured administrative token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+components:
+  securitySchemes:
+    adminBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  schemas:
+    AdminStatusRead:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          const: ok
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
